@@ -1,2 +1,2 @@
-# spotify-plus
+# MixFix (former spotify plus)
 
