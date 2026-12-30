@@ -9,6 +9,7 @@ Coding Review: Emily 2026/12/26
 import sqlite3
 
 DATABASE = f'Data/library.db'
+LIKED_ID = "liked_songs" # Custom ID for liked songs since Spotify doesn't treat it like a playlist
 
 # Define Database structure
 
@@ -69,6 +70,16 @@ sql_statements = [
 
     """CREATE INDEX IF NOT EXISTS idx_tracks_isrc
         ON tracks (isrc);""",
+
+    # Bookkeeping: remembers what we already asked each source in enrich.py, so we never repeat work
+    """CREATE TABLE IF NOT EXISTS lookups (
+        track_id  TEXT NOT NULL,
+        source    TEXT NOT NULL,        -- 'musicbrainz' or 'reccobeats'
+        status    TEXT NOT NULL,        -- 'ok', 'not_found' or 'error'
+        tried_at  TEXT NOT NULL,        -- when we last asked
+        PRIMARY KEY (track_id, source),
+        FOREIGN KEY (track_id) REFERENCES tracks (id)
+    );""",
       
 ]
 
@@ -148,6 +159,97 @@ def add_track(cursor, track):
         )
 
     return
+
+def save_playlist(cursor, playlist_id, name, snapshot_id):
+    """Insert a playlist, or update its name and snapshot_id if it already exists (upsert)."""
+    cursor.execute(
+        """INSERT INTO playlists (id, name, snapshot_id)
+           VALUES (?, ?, ?)
+           ON CONFLICT(id) 
+           DO 
+            UPDATE 
+            SET
+                name        = excluded.name,
+                snapshot_id = excluded.snapshot_id""",
+        (playlist_id, name, snapshot_id),
+    )
+
+def set_playlist_tracks(cursor, playlist_id, track_ids):
+    """Replace a playlist's rows in tracks_playlists with the current list of tracks."""
+    # Delete the old rows first, so tracks you removed from the playlist disappear
+    cursor.execute("DELETE FROM tracks_playlists WHERE playlist_id = ?", (playlist_id,))
+    # executemany runs one statement once per tuple in the list.
+    # OR IGNORE because a playlist can contain the same track twice.
+    cursor.executemany(
+        "INSERT OR IGNORE INTO tracks_playlists (track_id, playlist_id) VALUES (?, ?)",
+        [(track_id, playlist_id) for track_id in track_ids],
+    )
+
+def get_playlist_snapshot(cursor, playlist_id):
+    """Return the snapshot_id we stored last sync, or None if the playlist is new."""
+    cursor.execute("SELECT snapshot_id FROM playlists WHERE id = ?", (playlist_id,))
+    row = cursor.fetchone()             # one result row (a tuple), or None if no match
+    return row[0] if row else None
+
+def delete_missing_playlists(cursor, keep_ids):
+    """Delete playlists (and their links) that are no longer in your Spotify account."""
+    # Builds "?,?,?" with one question mark per ID we want to keep
+    marks = ",".join("?" * len(keep_ids))
+    # Links go first: the foreign key says they point at playlists
+    cursor.execute(f"DELETE FROM tracks_playlists WHERE playlist_id NOT IN ({marks})", keep_ids)
+    cursor.execute(f"DELETE FROM playlists WHERE id NOT IN ({marks})", keep_ids)
+
+def mark_removed(cursor):
+    """removed = 1 for tracks in no playlist, removed = 0 for tracks in at least one."""
+    cursor.execute(
+        """UPDATE tracks
+           SET removed = CASE
+               WHEN id IN (SELECT track_id FROM tracks_playlists) THEN 0
+               ELSE 1
+           END"""
+    )
+
+def pending_tracks(cursor, source, limit=None, need_isrc=False):
+    """Tracks still to look up in `source`: never tried, or the last try ended in an error."""
+    sql = """SELECT t.id, t.isrc
+             FROM tracks t
+             LEFT JOIN lookups l ON l.track_id = t.id AND l.source = ?
+             WHERE t.removed = 0
+               AND (l.status IS NULL OR l.status = 'error')"""
+    if need_isrc:
+        sql += " AND t.isrc IS NOT NULL"
+    params = [source]
+    if limit:
+        sql += " LIMIT ?"
+        params.append(limit)
+    cursor.execute(sql, params)
+    return cursor.fetchall()
+
+
+def record_lookup(cursor, track_id, source, status):
+    """Remember that we asked `source` about this track, and how it went."""
+    cursor.execute(
+        """INSERT INTO lookups (track_id, source, status, tried_at)
+           VALUES (?, ?, ?, datetime('now'))
+           ON CONFLICT(track_id, source) DO UPDATE SET
+               status   = excluded.status,
+               tried_at = excluded.tried_at""",
+        (track_id, source, status),
+    )
+
+
+def replace_source_attributes(cursor, track_id, source, rows):
+    """Replace everything `source` says about a track. Other sources' rows are untouched."""
+    cursor.execute(
+        "DELETE FROM attributes WHERE track_id = ? AND source = ?", (track_id, source)
+    )
+    cursor.executemany(
+        """INSERT OR REPLACE INTO attributes (track_id, attribute, value, source, confidence)
+           VALUES (?, ?, ?, ?, ?)""",
+        [(track_id, attribute, str(value), source, confidence)
+         for attribute, value, confidence in rows],
+    )
+
 
 
 if __name__ == "__main__":      # only runs when you run database.py directly

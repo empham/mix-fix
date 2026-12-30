@@ -11,7 +11,11 @@ import spotipy                              # library that wraps the Spotify Web
 from spotipy.oauth2 import SpotifyPKCE      # login method that needs no client secret
 
 # our own functions from database.py
-from database import connect, create_tables, add_track
+from database import (
+    connect, create_tables, add_track, LIKED_ID,
+    get_playlist_snapshot, save_playlist, set_playlist_tracks,
+    delete_missing_playlists, mark_removed,
+)
 
 # Read .env so SPOTIPY_CLIENT_ID and SPOTIPY_REDIRECT_URI become available
 load_dotenv()
@@ -33,44 +37,104 @@ def get_spotify():
     return spotipy.Spotify(auth_manager=auth)
 
 
-def sync_saved_tracks(sp):
-    """Copy every saved track from Spotify into the database. Returns how many were processed."""
-    count = 0                       # running total, used for progress messages
-    conn = connect()                # open the database connection (foreign keys on)
+def get_all_items(sp, page):
+    """Follow Spotify's pages to the end and return every item as one list."""
+    items = []
+    while page:                                         # keep going until there are no more pages
+        items.extend(page["items"])                     # add this page's items to the list
+        # page["next"] is a URL if more pages exist, otherwise None.
+        # sp.next(page) fetches the following page; None ends the loop.
+        page = sp.next(page) if page["next"] else None
+    return items
+
+
+def save_playlist_contents(conn, playlist_id, name, snapshot_id, tracks):
+    """Save one playlist and its tracks as a single unit (all saved, or none)."""
+    cursor = conn.cursor()                              # the cursor is what actually runs SQL
+
+    save_playlist(cursor, playlist_id, name, snapshot_id)
+
+    track_ids = []                                      # collect IDs to link to the playlist
+    for track in tracks:
+        add_track(cursor, track)                        # saves the track, its artists and links
+        track_ids.append(track["id"])
+
+    set_playlist_tracks(cursor, playlist_id, track_ids)
+
+    conn.commit()
+
+
+def sync_liked_songs(sp, conn):
+    """Treat Liked Songs as a playlist. Returns how many tracks it holds."""
+    items = get_all_items(sp, sp.current_user_saved_tracks(limit=50))
+
+    # Saved-track items wrap the song under the key "track".
+    # Skip empty entries (unavailable tracks) and any without an ID.
+    tracks = [i["track"] for i in items if i.get("track") and i["track"].get("id")]
+
+    # Liked Songs has no snapshot_id, so we pass None and always re-read it fully
+    save_playlist_contents(conn, LIKED_ID, "Liked Songs", None, tracks)
+    return len(tracks)
+
+
+def sync_playlists(sp, conn):
+    """Sync every playlist you own. Returns the IDs of all playlists you own."""
+    cursor = conn.cursor()
+    my_id = sp.current_user()["id"]                     # your Spotify user ID
+    playlists = get_all_items(sp, sp.current_user_playlists(limit=50))
+
+    # Spotify only returns the contents of playlists you own, so keep just those
+    owned = [p for p in playlists if p["owner"]["id"] == my_id]
+
+    for p in owned:
+        # Skip playlists unchanged since the last sync (same snapshot_id).
+        # If either snapshot is missing we can't compare, so we sync it to be safe.
+        stored = get_playlist_snapshot(cursor, p["id"])
+        if stored is not None and stored == p.get("snapshot_id"):
+            print(f"Unchanged, skipping: {p['name']}")
+            continue
+
+        # Feb 2026 endpoint is /items; spotipy's own method still uses the removed /tracks
+        entries = get_all_items(sp, sp._get(f"playlists/{p['id']}/items", limit=50))
+
+        # Playlist entries wrap the song under the key "item" (not "track").
+        # Keep real tracks only: skip empty entries, podcast episodes and local files.
+        tracks = [
+            e["item"] for e in entries
+            if e.get("item")
+            and e["item"].get("type", "track") == "track"
+            and e["item"].get("id")
+        ]
+        save_playlist_contents(conn, p["id"], p["name"], p.get("snapshot_id"), tracks)
+        print(f"Synced {len(tracks)} tracks: {p['name']}")
+
+    return [p["id"] for p in owned]
+
+
+def sync_all(sp):
+    """Run the full sync: Liked Songs, owned playlists, then cleanup."""
+    conn = connect()                                    # open the database (foreign keys on)
     try:
-        cursor = conn.cursor()      # the cursor is what actually runs SQL
+        liked = sync_liked_songs(sp, conn)
+        print(f"Liked Songs: {liked} tracks")
 
-        # Spotify returns saved tracks in pages; 50 is the maximum per request.
-        # Each page is a dictionary with an "items" list and a "next" link.
-        page = sp.current_user_saved_tracks(limit=50)
+        owned_ids = sync_playlists(sp, conn)
 
-        while page:                 # keep going until there are no more pages
-            for item in page["items"]:
-                # Each item wraps the song: item["track"] is the track itself,
-                # and item["added_at"] is when YOU saved it.
-                track = item["track"]
-                if not track:               # skip entries Spotify returns empty
-                    continue
-                add_track(cursor, track)
-                count += 1
-
-            conn.commit()                   # save after each page so progress isn't lost on a crash
-            print(f"Saved {count} tracks...")
-
-            # page["next"] is a URL if more pages exist, otherwise None.
-            # sp.next(page) fetches the following page; None ends the loop.
-            page = sp.next(page) if page["next"] else None
+        # Cleanup runs last, and only if everything above succeeded, so a failed
+        # sync can't wrongly delete playlists or mark tracks as removed
+        cursor = conn.cursor()
+        delete_missing_playlists(cursor, [LIKED_ID] + owned_ids)
+        mark_removed(cursor)
+        conn.commit()
     finally:
         # finally always runs, even if an error happened above,
         # so the connection is never left open
         conn.close()
 
-    return count
-
 
 # This block only runs when you run sync.py directly (python sync.py),
 # not when another file imports it.
 if __name__ == "__main__":
-    create_tables()                         # make sure the tables exist (safe to repeat)
-    total = sync_saved_tracks(get_spotify())
-    print(f"Done. {total} tracks synced.")
+    create_tables()                                     # make sure the tables exist (safe to repeat)
+    sync_all(get_spotify())
+    print("Done.")
