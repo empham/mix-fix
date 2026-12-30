@@ -1,6 +1,9 @@
 # SQL database files
 Data/*.db
 
+# Test files
+Tests/*
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
