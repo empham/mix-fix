@@ -1,0 +1,46 @@
+/* Mood Mixer styles. Coding: Claude   Coding Review: */
+body { background: #dfe4e6; font-family: Barlow, sans-serif; }
+main { min-width: 0; }   /* lets a wide table scroll instead of stretching the page */
+
+/* No right padding, so the keys touch the sidebar's right edge */
+.sidebar {
+  width: 125px;
+  flex-shrink: 0;
+  min-height: 100vh;
+  background: #2b3438;
+  padding: 16px 0 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.key {
+  height: 74px;
+  border: 0;
+  border-radius: 8px 0 0 8px;   /* top-left, top-right, bottom-right, bottom-left */
+  background: #989d9f;
+  color: #1d2529;
+  box-shadow: 0 7px 0 #7d888d;  /* the side of the key */
+  font-weight: 700;
+}
+.key.active, .key:active {      /* pressed down */
+  background: #f22e2e;
+  box-shadow: 0 2px 0 #9c0c0c;
+  transform: translateY(5px);
+}
+
+/* Tracklist panel, styled like a tape insert */
+.tracklist { border-left: 14px solid #1f7a82 !important; }
+#track-list {
+  font: 18px/36px Yomogi, cursive;
+  background: repeating-linear-gradient(transparent 0 35px, #a9c4cc 35px 36px);
+}
+.make {
+  height: 52px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 4px;
+  background: #b3261e;
+  color: #fff;
+  font-weight: 700;
+}
