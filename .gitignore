@@ -2,7 +2,7 @@
 Data/*.db
 
 # Test files
-Tests/*
+back-end/tests/*
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
