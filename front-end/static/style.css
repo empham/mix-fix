@@ -29,6 +29,13 @@ main { min-width: 0; }   /* lets a wide table scroll instead of stretching the p
   transform: translateY(5px);
 }
 
+/* Remove the button background from info icons */
+.info {
+  border: 0;
+  background: none;
+  padding: 0 2px;
+}
+
 /* Tracklist panel, styled like a tape insert */
 .tracklist { border-left: 14px solid #1f7a82 !important; }
 #track-list {

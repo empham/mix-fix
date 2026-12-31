@@ -7,6 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mood Mixer</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Yomogi&display=swap">
   <link rel="stylesheet" href="/static/style.css">
 </head>
@@ -43,12 +44,24 @@
 
     <div class="table-responsive">
       <table class="table table-hover align-middle bg-white">
-        <thead><tr><th>Add</th><th>Title</th><th>Artist</th><th>Album</th><th>Genre</th><th>BPM</th><th>Energy</th></tr></thead>
+        <thead><tr>
+          <th>Add</th><th>Title</th><th>Artist</th><th>Album</th><th>Genre</th><th>BPM</th><th>Loudness</th>
+          <th class="text-nowrap">
+            Energy
+            <button type="button" class="info"
+                    data-bs-toggle="popover" data-bs-trigger="hover focus"
+                    data-bs-placement="top" data-bs-container="body"
+                    data-bs-content="0 is calm, 1 is intense."
+                    aria-label="About energy">
+              <i class="bi bi-question-circle" aria-hidden="true"></i>
+            </button>
+          </th>
+        </tr></thead>
         <!-- Placeholder rows. Flask will fill these from your database later. -->
         <tbody id="track-table">
-          <tr><td><input type="checkbox" class="form-check-input" aria-label="Add Sample song A"></td><td>Sample song A</td><td>Artist A</td><td>Album A</td><td>j-pop</td><td>92</td><td>0.38</td></tr>
-          <tr><td><input type="checkbox" class="form-check-input" aria-label="Add Sample song B"></td><td>Sample song B</td><td>Artist B</td><td>Album B</td><td>rock</td><td>148</td><td>0.81</td></tr>
-          <tr><td><input type="checkbox" class="form-check-input" aria-label="Add Sample song C"></td><td>Sample song C</td><td>Artist C</td><td>Album C</td><td>vocaloid, pop</td><td>88</td><td>0.41</td></tr>
+          <tr><td><input type="checkbox" class="form-check-input" aria-label="Add Sample song A"></td><td>Sample song A</td><td>Artist A</td><td>Album A</td><td>j-pop</td><td>92</td><td>0.38</td><td>0.38</td></tr>
+          <tr><td><input type="checkbox" class="form-check-input" aria-label="Add Sample song B"></td><td>Sample song B</td><td>Artist B</td><td>Album B</td><td>rock</td><td>148</td><td>0.81</td><td>0.38</td></tr>
+          <tr><td><input type="checkbox" class="form-check-input" aria-label="Add Sample song C"></td><td>Sample song C</td><td>Artist C</td><td>Album C</td><td>vocaloid, pop</td><td>88</td><td>0.41</td><td>0.38</td></tr>
         </tbody>
       </table>
     </div>

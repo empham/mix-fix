@@ -16,3 +16,7 @@ table.addEventListener("change", () => {
   }
   count.textContent = list.children.length;
 });
+
+// Find every element marked as a popover and activate it
+document.querySelectorAll('[data-bs-toggle="popover"]')
+  .forEach((element) => new bootstrap.Popover(element));
