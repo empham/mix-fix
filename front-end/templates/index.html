@@ -51,17 +51,26 @@
             <button type="button" class="info"
                     data-bs-toggle="popover" data-bs-trigger="hover focus"
                     data-bs-placement="top" data-bs-container="body"
-                    data-bs-content="0 is calm, 1 is intense."
+                    data-bs-content="Intensity and liveliness (0.0 to 1.0). Higher values indicate more energetic tracks."
                     aria-label="About energy">
               <i class="bi bi-question-circle" aria-hidden="true"></i>
             </button>
           </th>
         </tr></thead>
-        <!-- Placeholder rows. Flask will fill these from your database later. -->
+        <!-- Flask fills this in: one row for each track from app.py -->
         <tbody id="track-table">
-          <tr><td><input type="checkbox" class="form-check-input" aria-label="Add Sample song A"></td><td>Sample song A</td><td>Artist A</td><td>Album A</td><td>j-pop</td><td>92</td><td>0.38</td><td>0.38</td></tr>
-          <tr><td><input type="checkbox" class="form-check-input" aria-label="Add Sample song B"></td><td>Sample song B</td><td>Artist B</td><td>Album B</td><td>rock</td><td>148</td><td>0.81</td><td>0.38</td></tr>
-          <tr><td><input type="checkbox" class="form-check-input" aria-label="Add Sample song C"></td><td>Sample song C</td><td>Artist C</td><td>Album C</td><td>vocaloid, pop</td><td>88</td><td>0.41</td><td>0.38</td></tr>
+          {% for t in tracks %}
+          <tr>
+            <td><input type="checkbox" class="form-check-input" data-id="{{ t['id'] }}" aria-label="Add {{ t['name'] }}"></td>
+            <td>{{ t['name'] }}</td>
+            <td>{{ t['artists'] or '—' }}</td>
+            <td>{{ t['album'] or '—' }}</td>
+            <td>{{ t['genres'] or '—' }}</td>
+            <td>{{ '%.0f' % t['tempo'] if t['tempo'] is not none else '—' }}</td>
+            <td>{{ '%.1f' % t['loudness'] if t['loudness'] is not none else '—' }}</td>
+            <td>{{ '%.2f' % t['energy'] if t['energy'] is not none else '—' }}</td>
+          </tr>
+          {% endfor %}
         </tbody>
       </table>
     </div>
