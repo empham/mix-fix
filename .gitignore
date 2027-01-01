@@ -4,6 +4,9 @@ Data/*.db
 # Test files
 back-end/tests/*
 
+# VS Code settings
+.vscode
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
