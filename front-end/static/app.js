@@ -25,11 +25,23 @@ function pick(box) {
 
 table.addEventListener("change", (event) => { pick(event.target); showTracklist(); });
 
+// Add all tracks shown
 document.getElementById("add-shown").addEventListener("click", () => {
   for (const row of table.rows) {
     if (row.hidden) continue;
     const box = row.querySelector("input");
     box.checked = true;
+    pick(box);
+  }
+  showTracklist();
+});
+
+// Remove all tracks shown
+document.getElementById("remove-shown").addEventListener("click", () => {
+  for (const row of table.rows) {
+    if (row.hidden) continue;
+    const box = row.querySelector("input");
+    box.checked = false;
     pick(box);
   }
   showTracklist();
@@ -71,3 +83,12 @@ document.getElementById("create-mix").addEventListener("click", async () => {
 
 document.querySelectorAll('[data-bs-toggle="popover"]')
   .forEach((element) => new bootstrap.Popover(element));
+
+// Remove all tracks from the tracklist
+document.getElementById("clear-mix").addEventListener("click", () => {
+  for (const box of table.querySelectorAll("input:checked")) {
+    box.checked = false;
+  }
+  picked.clear();     // empty the saved list of picked tracks
+  showTracklist();    // redraw the now-empty tracklist
+});

@@ -39,8 +39,12 @@ main { min-width: 0; }   /* lets a wide table scroll instead of stretching the p
 /* Tracklist panel, styled like a tape insert */
 .tracklist { border-left: 14px solid #1f7a82 !important; }
 #track-list {
+  flex: 1;                        /* take up the leftover height */
+  min-height: 0;                  /* allow it to be smaller than its contents */
+  overflow-y: auto;               /* scroll inside the list */
+  background-attachment: local;   /* ruled lines scroll with the text */
   font: 18px/36px Yomogi, cursive;
-  background: repeating-linear-gradient(transparent 0 35px, #a9c4cc 35px 36px);
+  background: repeating-linear-gradient(transparent 0 35px, #a9c4cc 35px 36px) local;
 }
 .make {
   height: 52px;
