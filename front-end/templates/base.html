@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- Shared layout. Coding: Claude   Coding Review: -->
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mood Mixer</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Yomogi&display=swap">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+<div class="d-flex">
+  <!-- Left sidebar: cassette player keys -->
+  <nav class="sidebar" aria-label="Pages">
+    <a class="key {{ 'active' if request.endpoint == 'library' }}" href="{{ url_for('library') }}">Library</a>
+    <a class="key {{ 'active' if request.endpoint != 'library' }}" href="{{ url_for('mix_list') }}">Mixes</a>
+    <button type="button" class="key">DJ GPT</button>
+    <button type="button" class="key">Sync</button>
+  </nav>
+  <main class="flex-grow-1 p-4">{% block main %}{% endblock %}</main>
+</div>
+{% block extra %}{% endblock %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

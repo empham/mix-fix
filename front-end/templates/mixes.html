@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block main %}
+<h1 class="h3">Mixes</h1>
+<div class="list-group">
+  {% for kind, id, name, total in mixes %}
+  <a class="list-group-item list-group-item-action d-flex justify-content-between"
+     href="{{ url_for('show_playlist', playlist_id=id) if kind == 'playlist' else url_for('show_mix', mix_id=id) }}">
+    <span>{{ name }} <span class="text-secondary">({{ total }} tracks)</span></span>
+    <span class="badge {{ 'text-bg-warning' if kind == 'draft' else 'text-bg-success' }}">{{ 'Draft' if kind == 'draft' else 'On Spotify' }}</span>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -47,6 +47,14 @@ sql_statements = [
         FOREIGN KEY (track_id) REFERENCES tracks (id)
     );""",
 
+        # Mixes made in the app
+    """CREATE TABLE IF NOT EXISTS mixes (
+        id         INTEGER PRIMARY KEY,
+        name       TEXT NOT NULL,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        spotify_id TEXT                 -- filled in when exported
+    );""",
+
     # Junction tables: map many-to-many relationships
     """CREATE TABLE IF NOT EXISTS tracks_artists (
         track_id  TEXT NOT NULL,
@@ -62,6 +70,16 @@ sql_statements = [
         PRIMARY KEY (track_id, playlist_id),
         FOREIGN KEY (track_id)    REFERENCES tracks (id),
         FOREIGN KEY (playlist_id) REFERENCES playlists (id)
+    );""",
+
+    # Which tracks are in each mix, and in what order
+    """CREATE TABLE IF NOT EXISTS tracks_mixes (
+        mix_id   INTEGER NOT NULL,
+        track_id TEXT NOT NULL,
+        position INTEGER NOT NULL,
+        PRIMARY KEY (mix_id, track_id),
+        FOREIGN KEY (mix_id)   REFERENCES mixes (id) ON DELETE CASCADE,
+        FOREIGN KEY (track_id) REFERENCES tracks (id)
     );""",
 
     # Indicies: used to expedite search time for commonly searched values
